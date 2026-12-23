@@ -12,7 +12,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import com.example.eventease.data.AppRepository
+import com.example.eventease.data.EventEaseDatabase
 import com.example.eventease.model.Event
 import com.example.eventease.model.EventCategory
 import com.example.eventease.model.EventSchedule
@@ -75,9 +77,9 @@ private fun AppDestination.toScreen(): Screen = when (this) {
 
 @Composable
 fun EventEaseApp() {
-    // One repository instance for the whole app session (Section 2 design,
-    // minus Room — see AppRepository.kt for why).
-    val repository = remember { AppRepository() }
+    // One repository instance for the app session, backed by SQLite (CR-001).
+    val context = LocalContext.current.applicationContext
+    val repository = remember { AppRepository(EventEaseDatabase(context)) }
     var screen by remember { mutableStateOf<Screen>(Screen.Login) }
 
     when (val current = screen) {
