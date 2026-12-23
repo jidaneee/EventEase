@@ -156,19 +156,23 @@ class AppRepository(private val database: EventEaseDatabase) {
     /**
      * Reuses an existing participant by email, or creates a new one, then
      * registers them to the event. Returns an error message on failure
-     * (e.g. duplicate registration), or null on success.
+     * (duplicate registration, or venue full: CR-003), or null on success.
      */
     fun addRegistration(name: String, email: String, phone: String, eventId: Int, date: String): String? {
         val existing = participants.find { it.email.equals(email, ignoreCase = true) }
+
+        // Both checks run before anything is saved, so a rejected registration
+        // never leaves an unused participant record behind.
+        val alreadyRegistered = registrations.any { it.eventId == eventId && it.participantId == existing?.id }
+        if (alreadyRegistered) return "This participant is already registered for this event."
+        if (isEventFull(eventId)) return "This event is full. The venue capacity has been reached."
+
         val participantId = existing?.id ?: run {
             val newParticipant = Participant(id = 0, name = name, email = email, phone = phone)
             val newId = database.insert(newParticipant)
             participants.add(newParticipant.copy(id = newId))
             newId
         }
-
-        val alreadyRegistered = registrations.any { it.eventId == eventId && it.participantId == participantId }
-        if (alreadyRegistered) return "This participant is already registered for this event."
 
         val registration = Registration(id = 0, eventId = eventId, participantId = participantId, date = date)
         registrations.add(registration.copy(id = database.insert(registration)))
@@ -187,6 +191,14 @@ class AppRepository(private val database: EventEaseDatabase) {
     fun deleteRegistration(registration: Registration) {
         database.deleteRegistration(registration.id)
         registrations.removeAll { it.id == registration.id }
+    }
+
+    /** CR-003: cancelled registrations do not take up a place. */
+    fun isEventFull(eventId: Int): Boolean {
+        val event = events.find { it.id == eventId } ?: return false
+        val capacity = venues.find { it.id == event.venueId }?.capacity ?: return false
+        val taken = registrations.count { it.eventId == eventId && it.status != "Cancelled" }
+        return taken >= capacity
     }
 
     fun participantName(participantId: Int): String = participants.find { it.id == participantId }?.name ?: "Unknown"
