@@ -189,6 +189,16 @@ class AppRepository(private val database: EventEaseDatabase) {
         registrations.removeAll { it.id == registration.id }
     }
 
+    /** CR-002: records whether the participant attended. */
+    fun setCheckedIn(registration: Registration, checkedIn: Boolean) {
+        val index = registrations.indexOfFirst { it.id == registration.id }
+        if (index != -1) {
+            val updated = registrations[index].copy(checkedIn = checkedIn)
+            database.update(updated)
+            registrations[index] = updated
+        }
+    }
+
     fun participantName(participantId: Int): String = participants.find { it.id == participantId }?.name ?: "Unknown"
     fun participantEmail(participantId: Int): String = participants.find { it.id == participantId }?.email ?: ""
     fun eventName(eventId: Int): String = events.find { it.id == eventId }?.name ?: "Unknown event"
