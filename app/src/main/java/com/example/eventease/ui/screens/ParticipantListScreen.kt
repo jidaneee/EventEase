@@ -8,7 +8,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material3.Card
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
@@ -72,6 +74,12 @@ fun ParticipantListScreen(
                                     "${repository.eventName(registration.eventId)} • ${registration.status}",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.secondary
+                                )
+                            }
+                            IconButton(onClick = { repository.setCheckedIn(registration, !registration.checkedIn) }) {
+                                Icon(
+                                    if (registration.checkedIn) Icons.Filled.CheckCircle else Icons.Filled.RadioButtonUnchecked,
+                                    contentDescription = if (registration.checkedIn) "Undo check-in" else "Check in"
                                 )
                             }
                             IconButton(onClick = { pendingDelete = registration }) {

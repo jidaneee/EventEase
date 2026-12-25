@@ -10,7 +10,8 @@ data class Registration(
     val eventId: Int,
     val participantId: Int,
     val date: String,
-    val status: String = "Confirmed" // Confirmed, Pending, Cancelled
+    val status: String = "Confirmed", // Confirmed, Pending, Cancelled
+    val checkedIn: Boolean = false // CR-002: attended the event
 )
 
 val REGISTRATION_STATUS_OPTIONS = listOf("Confirmed", "Pending", "Cancelled")

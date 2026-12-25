@@ -44,6 +44,10 @@ class EventEaseDatabase(
 
     /** Each future schema change adds one step here; released steps are never edited. */
     private fun migrate(db: SQLiteDatabase, fromVersion: Int) {
+        // v1 -> v2 (CR-002): attendance flag. Existing rows become "not checked in".
+        if (fromVersion < 2) {
+            db.execSQL("ALTER TABLE registrations ADD COLUMN checked_in INTEGER NOT NULL DEFAULT 0")
+        }
     }
 
     // ---- read ----
@@ -76,7 +80,7 @@ class EventEaseDatabase(
     fun loadRegistrations(): List<Registration> = readAll("registrations") {
         Registration(
             id = int("id"), eventId = int("event_id"), participantId = int("participant_id"),
-            date = text("date"), status = text("status")
+            date = text("date"), status = text("status"), checkedIn = int("checked_in") == 1
         )
     }
 
@@ -140,6 +144,7 @@ class EventEaseDatabase(
         put("participant_id", participantId)
         put("date", date)
         put("status", status)
+        put("checked_in", if (checkedIn) 1 else 0)
     }
 
     // ---- small helpers ----
@@ -166,7 +171,7 @@ class EventEaseDatabase(
     private fun Cursor.text(column: String): String = getString(getColumnIndexOrThrow(column))
 
     companion object {
-        const val SCHEMA_VERSION = 1
+        const val SCHEMA_VERSION = 2
 
         /** The first released schema. Never edit this; add a migration step instead. */
         fun createVersion1(db: SQLiteDatabase) {
